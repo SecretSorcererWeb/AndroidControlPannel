@@ -107,78 +107,87 @@ function renderApps() {
 function openAppModal(idx) {
   const a = apps[idx], labels = ['Gerenciador de Pacotes', 'Gerenciador de Atividades', 'Automação de Tarefas', 'Acesso a Diretórios'];
   document.getElementById('mAppTitle').textContent = `${a.name} (${a.pkg})`;
-document.getElementById('mAppPerms').innerHTML = labels.map((lb, pIdx) => <div class="card card-flex" style="margin-bottom:8px;"><span>${lb}</span><label class="sw"><input type="checkbox" ${a.perms[pIdx]?'checked':''} onchange="apps[${idx}].perms[${pIdx}]=this.checked?1:0;renderApps()"><span class="sl"></span></label></div>).join('');
-openModal('appModal');
+  document.getElementById('mAppPerms').innerHTML = labels.map((lb, pIdx) => `<div class="card card-flex" style="margin-bottom:8px;"><span>${lb}</span><label class="sw"><input type="checkbox" ${a.perms[pIdx]?'checked':''} onchange="apps[${idx}].perms[${pIdx}]=this.checked?1:0;renderApps()"><span class="sl"></span></label></div>`).join('');
+  openModal('appModal');
 }
+
 function renderRoutines() {
-document.getElementById('routinesList').innerHTML = routines.map((r, i) => <div class="card card-flex"><div style="flex:1;padding-right:8px;"><div class="app-name" style="margin-bottom:4px;">${r.title}</div><div style="font-size:0.8rem;color:var(--muted);margin-bottom:8px;">${r.desc}</div><span class="st-badge">${r.trig}</span></div><label class="sw"><input type="checkbox" ${r.on?'checked':''} onchange="routines[${i}].on=this.checked"><span class="sl"></span></label></div>).join('');
+  document.getElementById('routinesList').innerHTML = routines.map((r, i) => `<div class="card card-flex"><div style="flex:1;padding-right:8px;"><div class="app-name" style="margin-bottom:4px;">${r.title}</div><div style="font-size:0.8rem;color:var(--muted);margin-bottom:8px;">${r.desc}</div><span class="st-badge">${r.trig}</span></div><label class="sw"><input type="checkbox" ${r.on?'checked':''} onchange="routines[${i}].on=this.checked"><span class="sl"></span></label></div>`).join('');
 }
+
 function saveRoutine() {
-const title = document.getElementById('rName').value, trig = document.getElementById('rTrig').value, cmd = document.getElementById('rCmd').value;
-if (!title) return;
-routines.unshift({ title, desc: cmd || 'Rotina personalizada.', trig, on: true, cmd });
-renderRoutines(); closeModal('routineModal');
-document.getElementById('rName').value = ''; document.getElementById('rCmd').value = '';
+  const title = document.getElementById('rName').value, trig = document.getElementById('rTrig').value, cmd = document.getElementById('rCmd').value;
+  if (!title) return;
+  routines.unshift({ title, desc: cmd || 'Rotina personalizada.', trig, on: true, cmd });
+  renderRoutines(); closeModal('routineModal');
+  document.getElementById('rName').value = ''; document.getElementById('rCmd').value = '';
 }
+
 function setNetFilter(type, val, btn) {
-if (type === 'st') { netStFilter = val; document.querySelectorAll('#stChips .chip').forEach(c => c.classList.remove('active')); }
-else { netCatFilter = val; document.querySelectorAll('#catChips .chip').forEach(c => c.classList.remove('active')); }
-btn.classList.add('active'); renderNet();
+  if (type === 'st') { netStFilter = val; document.querySelectorAll('#stChips .chip').forEach(c => c.classList.remove('active')); }
+  else { netCatFilter = val; document.querySelectorAll('#catChips .chip').forEach(c => c.classList.remove('active')); }
+  btn.classList.add('active'); renderNet();
 }
+
 function renderNet() {
-document.getElementById('netList').innerHTML = apps.map((a, i) => {
-const st = (a.wifi && a.data) ? 'Liberado' : (!a.wifi && !a.data) ? 'Restrito' : 'Parcial';
-const cls = st === 'Liberado' ? '' : st === 'Parcial' ? 'parcial' : 'restrito';
-if (netStFilter !== 'all' && st !== netStFilter) return '';
-if (netCatFilter !== 'all' && a.cat !== netCatFilter) return '';
-return <div class="card"><div class="card-flex" style="margin-bottom:12px;"><div><div class="app-name">${a.name}</div><div style="font-size:0.78rem;color:var(--muted)">${a.cat}</div></div><span class="st-badge ${cls}">${st}</span></div><div class="card-flex" style="padding:6px 0;"><span>Wi-Fi</span><label class="sw"><input type="checkbox" ${a.wifi?'checked':''} onchange="apps[${i}].wifi=this.checked;renderNet()"><span class="sl"></span></label></div><div class="card-flex" style="padding:6px 0;"><span>Dados móveis</span><label class="sw"><input type="checkbox" ${a.data?'checked':''} onchange="apps[${i}].data=this.checked;renderNet()"><span class="sl"></span></label></div></div>;
-}).join('');
+  document.getElementById('netList').innerHTML = apps.map((a, i) => {
+    const st = (a.wifi && a.data) ? 'Liberado' : (!a.wifi && !a.data) ? 'Restrito' : 'Parcial';
+    const cls = st === 'Liberado' ? '' : st === 'Parcial' ? 'parcial' : 'restrito';
+    if (netStFilter !== 'all' && st !== netStFilter) return '';
+    if (netCatFilter !== 'all' && a.cat !== netCatFilter) return '';
+    return `<div class="card"><div class="card-flex" style="margin-bottom:12px;"><div><div class="app-name">${a.name}</div><div style="font-size:0.78rem;color:var(--muted)">${a.cat}</div></div><span class="st-badge ${cls}">${st}</span></div><div class="card-flex" style="padding:6px 0;"><span>Wi-Fi</span><label class="sw"><input type="checkbox" ${a.wifi?'checked':''} onchange="apps[${i}].wifi=this.checked;renderNet()"><span class="sl"></span></label></div><div class="card-flex" style="padding:6px 0;"><span>Dados móveis</span><label class="sw"><input type="checkbox" ${a.data?'checked':''} onchange="apps[${i}].data=this.checked;renderNet()"><span class="sl"></span></label></div></div>`;
+  }).join('');
 }
+
 function addLog(lvl, msg) {
-const ts = new Date().toTimeString().split(' ')[0];
-termLogs.push({ ts, lvl, msg });
-if (termLogs.length > 60) termLogs.shift();
-const box = document.getElementById('termBox');
-box.innerHTML = termLogs.map(l => <div class="t-${l.lvl}">${l.ts} &nbsp;${l.lvl} &nbsp;${l.msg}</div>).join('');
-box.scrollTop = box.scrollHeight;
+  const ts = new Date().toTimeString().split(' ');
+  termLogs.push({ ts, lvl, msg });
+  if (termLogs.length > 60) termLogs.shift();
+  const box = document.getElementById('termBox');
+  box.innerHTML = termLogs.map(l => `<div class="t-${l.lvl}">${l.ts} &nbsp;${l.lvl} &nbsp;${l.msg}</div>`).join('');
+  box.scrollTop = box.scrollHeight;
 }
+
 function execCmd(c) {
-const inp = document.getElementById('cmdInput');
-const cmd = (c || inp.value).trim();
-if (!cmd) return;
-addLog('SYS', $ ${cmd});
-if (cmd === 'help') addLog('INFO', 'Comandos: help, status, list packages, watchdog, clear');
-else if (cmd === 'status') addLog('INFO', Service: ${online?'ONLINE':'OFFLINE'} | Mode: ${debugMode} | Watchdog: OK);
-else if (cmd === 'list packages') apps.forEach(a => addLog('INFO', package:${a.pkg}));
-else if (cmd === 'watchdog') addLog('SYS', 'kernel: watchdog: soft lockup check passed (0ms hang)');
-else if (cmd === 'clear') { termLogs.length = 0; document.getElementById('termBox').innerHTML = ''; }
-else addLog('ERROR', sh: ${cmd}: comando não encontrado);
-if (!c) inp.value = '';
+  const inp = document.getElementById('cmdInput');
+  const cmd = (c || inp.value).trim();
+  if (!cmd) return;
+  addLog('SYS', `$ ${cmd}`);
+  if (cmd === 'help') addLog('INFO', 'Comandos: help, status, list packages, watchdog, clear');
+  else if (cmd === 'status') addLog('INFO', `Service: ${online?'ONLINE':'OFFLINE'} | Mode: ${debugMode} | Watchdog: OK`);
+  else if (cmd === 'list packages') apps.forEach(a => addLog('INFO', `package:${a.pkg}`));
+  else if (cmd === 'watchdog') addLog('SYS', 'kernel: watchdog: soft lockup check passed (0ms hang)');
+  else if (cmd === 'clear') { termLogs.length = 0; document.getElementById('termBox').innerHTML = ''; }
+  else addLog('ERROR', `sh: ${cmd}: comando não encontrado`);
+  if (!c) inp.value = '';
 }
+
 function openModal(id) { document.getElementById(id).classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 function confirmPair() {
-if (document.getElementById('pCode').value.length === 6) {
-paired = true; updateStatusUI(); closeModal('pairModal');
-addLog('SYS', Pareado em 127.0.0.1:${document.getElementById('pPort').value});
+  if (document.getElementById('pCode').value.length === 6) {
+    paired = true; updateStatusUI(); closeModal('pairModal');
+    addLog('SYS', `Pareado em 127.0.0.1:${document.getElementById('pPort').value}`);
+  }
 }
-}
+
 setInterval(() => {
-if (!online || !document.getElementById('monToggle').checked) return;
-secs++;
-const m = Math.floor(secs / 60), s = String(secs % 60).padStart(2, '0');
-document.getElementById('uptimeVal').textContent = ${m}:${s};
-const r = Math.floor(630 + Math.random() * 90), ipc = +(6.5 + Math.random() * 4).toFixed(1), op = Math.floor(1550 + Math.random() * 350);
-ramHist.push(r); ramHist.shift();
-ipcHist.push(ipc); ipcHist.shift();
-opsHist.push(op); opsHist.shift();
-document.getElementById('ramNum').innerHTML = ${r} <small>MB</small>;
-document.getElementById('bigRamNum').innerHTML = ${r} <small>MB</small>;
-document.getElementById('ipcNum').innerHTML = ${ipc} <small>ms</small>;
-document.getElementById('opsNum').innerHTML = ${op} <small>ops/s</small>;
-if (activeTab === 'dash') drawAllCharts();
-addLog(r > 690 ? 'WARN' : 'INFO', r > 690 ? Uso de RAM elevado: ${r} MB : kernel: [watchdog] pet_watchdog CPU0-7 healthy (${ipc} ms));
+  if (!online || !document.getElementById('monToggle').checked) return;
+  secs++;
+  const m = Math.floor(secs / 60), s = String(secs % 60).padStart(2, '0');
+  document.getElementById('uptimeVal').textContent = `${m}:${s}`;
+  const r = Math.floor(630 + Math.random() * 90), ipc = +(6.5 + Math.random() * 4).toFixed(1), op = Math.floor(1550 + Math.random() * 350);
+  ramHist.push(r); ramHist.shift();
+  ipcHist.push(ipc); ipcHist.shift();
+  opsHist.push(op); opsHist.shift();
+  document.getElementById('ramNum').innerHTML = `${r} <small>MB</small>`;
+  document.getElementById('bigRamNum').innerHTML = `${r} <small>MB</small>`;
+  document.getElementById('ipcNum').innerHTML = `${ipc} <small>ms</small>`;
+  document.getElementById('opsNum').innerHTML = `${op} <small>ops/s</small>`;
+  if (activeTab === 'dash') drawAllCharts();
+  addLog(r > 690 ? 'WARN' : 'INFO', r > 690 ? `Uso de RAM elevado: ${r} MB` : `kernel: [watchdog] pet_watchdog CPU0-7 healthy (${ipc} ms)`);
 }, 2500);
+
 renderApps(); renderRoutines(); renderNet();
 addLog('SYS', 'Kernel & Watchdog bridge inicializado (UID 1000 / ADB)');
 setTimeout(drawAllCharts, 150);
