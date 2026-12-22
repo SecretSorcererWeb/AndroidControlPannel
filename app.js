@@ -191,3 +191,37 @@ setInterval(() => {
 renderApps(); renderRoutines(); renderNet();
 addLog('SYS', 'Kernel & Watchdog bridge inicializado (UID 1000 / ADB)');
 setTimeout(drawAllCharts, 150);
+function iniciarPareamentoReal() {
+  if (window.AndroidBridge) {
+    // Chama o Kotlin: inicia busca mDNS, manda notificação e abre Opções do Desenvolvedor
+    window.AndroidBridge.startWirelessPairing();
+  } else {
+    openModal('pairModal');
+  }
+}
+
+// Chamada automaticamente pelo Kotlin quando o pareamento na notificação dá certo
+function onNativePairedSuccess(port) {
+  paired = true;
+  online = true;
+  desbloquearPainel();
+  updateStatusUI();
+  addLog('SYS', `ADB Wireless pareado com sucesso na porta ${port} (UID 2000)`);
+  verificarAppsInstaladosReais();
+  execCmd('logcat -d -t 25');
+}
+
+function desbloquearPainel() {
+  const lock = document.getElementById('lockScreen');
+  if (lock) lock.style.display = 'none';
+  drawAllCharts();
+}
+
+function verificarAppsInstaladosReais() {
+  if (!window.AndroidBridge) return;
+  apps.forEach((a, idx) => {
+    const instalado = window.AndroidBridge.isPackageInstalled(a.pkg);
+    a.installed = instalado;
+  });
+  renderApps();
+}
