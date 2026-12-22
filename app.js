@@ -225,3 +225,73 @@ function verificarAppsInstaladosReais() {
   });
   renderApps();
 }
+function iniciarPareamentoReal() {
+  if (window.AndroidBridge) {
+    window.AndroidBridge.startWirelessPairing();
+  } else {
+    openModal('pairModal');
+  }
+}
+
+function onNativePairedSuccess(port, code) {
+  paired = true;
+  online = true;
+  desbloquearPainel();
+  updateStatusUI();
+  addLog('SYS', `ADB Wireless pareado na porta ${port} (código ${code})`);
+  verificarAppsInstaladosReais();
+  if (window.AndroidBridge) {
+    const out = window.AndroidBridge.runShell('logcat -d -t 20');
+    out.split('\n').forEach(line => { if (line.trim()) addLog('INFO', line); });
+  }
+}
+
+function desbloquearPainel() {
+  const lock = document.getElementById('lockScreen');
+  if (lock) lock.style.display = 'none';
+  drawAllCharts();
+}
+
+function verificarAppsInstaladosReais() {
+  if (!window.AndroidBridge) return;
+  apps.forEach(a => {
+    a.installed = window.AndroidBridge.isPackageInstalled(a.pkg);
+  });
+  renderApps();
+}
+
+function renderApps() {
+  const q = document.getElementById('appSearch').value.toLowerCase();
+  document.getElementById('appsList').innerHTML = apps
+    .filter(a => a.name.toLowerCase().includes(q) || a.pkg.includes(q))
+    .map((a, idx) => {
+      const statusTxt = a.installed === false ? 'Não instalado' : `${a.perms.filter(Boolean).length} de 4 permissões`;
+      const opacity = a.installed === false ? 'opacity:0.45;' : '';
+      return `<div class="app-item" style="${opacity}" onclick="${a.installed === false ? '' : `openAppModal(${idx})`}">
+        <div class="avatar">${a.init}</div>
+        <div class="app-info">
+          <div class="app-name">${a.name}</div>
+          <div class="app-pkg">${a.pkg}</div>
+          <div class="app-meta">${a.cat} • ${statusTxt}</div>
+        </div>
+        <span style="color:var(--muted)">${a.installed === false ? '✕' : '›'}</span>
+      </div>`;
+    }).join('');
+}
+
+const _oldExecCmd = execCmd;
+execCmd = function(c) {
+  const inp = document.getElementById('cmdInput');
+  const cmd = (c || inp.value).trim();
+  if (!cmd) return;
+  if (window.AndroidBridge && cmd !== 'help' && cmd !== 'clear' && cmd !== 'status') {
+    addLog('SYS', `$ ${cmd}`);
+    const res = window.AndroidBridge.runShell(cmd);
+    res.split('\n').forEach(l => { if (l.trim()) addLog('INFO', l); });
+    if (!c) inp.value = '';
+    return;
+  }
+  _oldExecCmd(c);
+};
+
+verificarAppsInstaladosReais();
