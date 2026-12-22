@@ -120,3 +120,38 @@
   <div class="modal-bg" id="pairModal" onclick="if(event.target===this)closeModal('pairModal')"><div class="sheet"><div class="sec-title" style="margin-top:0">Pareamento 127.0.0.1</div><input type="number" class="field" id="pPort" value="37845" placeholder="Porta"><input type="text" class="field" id="pCode" maxlength="6" placeholder="Código de 6 dígitos"><button class="full-btn" style="background:var(--accent);color:#08140d" onclick="confirmPair()">Parear</button></div></div>
   <div class="modal-bg" id="routineModal" onclick="if(event.target===this)closeModal('routineModal')"><div class="sheet"><div class="sec-title" style="margin-top:0">Nova Rotina</div><input type="text" class="field" id="rName" placeholder="Nome da rotina"><select class="field" id="rTrig"><option value="Manual">Manual</option><option value="Ao iniciar serviço">Ao iniciar serviço</option><option value="Ao conectar Wi-Fi">Ao conectar Wi-Fi</option></select><input type="text" class="field" id="rCmd" placeholder="Comando shell (ex: pm trim-caches 512M)"><button class="full-btn" style="background:var(--accent);color:#08140d" onclick="saveRoutine()">Salvar</button></div></div>
   <div class="modal-bg" id="appModal" onclick="if(event.target===this)closeModal('appModal')"><div class="sheet"><div class="sec-title" style="margin-top:0" id="mAppTitle">Permissões</div><div id="mAppPerms"></div></div></div>
+    <div class="modal-bg" id="envModal" onclick="if(event.target===this)closeModal('envModal')">
+    <div class="sheet">
+      <div class="sec-title" style="margin-top:0">Modo de Depuração & Ambiente</div>
+      <div class="chips" style="margin-bottom:14px;">
+        <button class="chip active" onclick="debugMode='Wi-Fi ADB (5555)';addLog('SYS','Modo: Wi-Fi ADB');closeModal('envModal')">Wi-Fi ADB</button>
+        <button class="chip" onclick="debugMode='USB Bridge';addLog('SYS','Modo: USB Bridge');closeModal('envModal')">USB</button>
+        <button class="chip" onclick="debugMode='Root (su)';addLog('SYS','Modo: Root (su)');closeModal('envModal')">Root (su)</button>
+        <button class="chip" onclick="debugMode='Samsung UID 1000';addLog('SYS','Modo: Samsung UID 1000');closeModal('envModal')">Samsung UID 1000</button>
+      </div>
+      <div class="card card-flex"><span>Ocultar ADB / ro.debuggable</span><label class="sw"><input type="checkbox" checked onchange="addLog('SYS','ro.debuggable masked')"><span class="sl"></span></label></div>
+      <div class="card card-flex"><span>Ocultar Opções do Desenvolvedor</span><label class="sw"><input type="checkbox" checked onchange="addLog('SYS','dev_settings masked')"><span class="sl"></span></label></div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="settingsModal" onclick="if(event.target===this)closeModal('settingsModal')">
+    <div class="sheet">
+      <div class="sec-title" style="margin-top:0">AndroidControlPannel — Ajustes</div>
+      <select class="field" onchange="setLang(this.value)">
+        <option value="pt">Português (PT-BR)</option><option value="en">English (EN-US)</option><option value="es">Español (ES)</option>
+        <option value="de">Deutsch (DE)</option><option value="fr">Français (FR)</option><option value="pl">Polski (PL)</option>
+        <option value="zh">中文 (ZH-CN)</option><option value="ar">العربية (AR - RTL)</option>
+      </select>
+      <select class="field" onchange="document.body.setAttribute('data-theme', this.value)">
+        <option value="dark">Material Forest Dark</option><option value="amoled">AMOLED Black (#000)</option><option value="light">Light Mode</option>
+      </select>
+      <select class="field" onchange="document.body.setAttribute('data-accent', this.value)">
+        <option value="emerald">Destaque: Verde Esmeralda</option><option value="cobalt">Destaque: Azul Cobalto</option><option value="purple">Destaque: Roxo</option>
+      </select>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
+
