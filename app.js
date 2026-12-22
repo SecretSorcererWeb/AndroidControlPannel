@@ -295,3 +295,12 @@ execCmd = function(c) {
 };
 
 verificarAppsInstaladosReais();
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    const boot = document.getElementById('bootScreen');
+    if (boot) {
+      boot.style.opacity = '0';
+      setTimeout(() => boot.remove(), 500);
+    }
+  }, 2200);
+});
