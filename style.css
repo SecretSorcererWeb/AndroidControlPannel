@@ -78,7 +78,6 @@ canvas.big-chart { width: 100%; height: 150px; margin-top: 8px; }
 .cmd-input input { flex: 1; background: none; border: none; color: var(--text); font-size: 0.88rem; outline: none; }
 .send-btn { width: 42px; height: 42px; border-radius: 50%; border: none; background: var(--accent); color: #08140d; display: grid; place-items: center; cursor: pointer; font-weight: 700; }
 
-/* Floating Pill Bottom Nav */
 .nav-pill {
   position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 40;
   background: var(--pill); border: 1px solid var(--border); border-radius: 28px;
