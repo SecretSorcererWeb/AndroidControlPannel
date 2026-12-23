@@ -1,0 +1,209 @@
+package com.dev.androidcontrolpannel;
+
+import android.Manifest;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.net.nsd.NsdManager;
+import android.net.nsd.NsdServiceInfo;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.webkit.JavascriptInterface;
+import androidx.core.app.ActivityCompat;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.RemoteInput;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+
+    private NsdManager nsdManager;
+    private NsdManager.DiscoveryListener discoveryListener;
+    private int detectedPairingPort = 0;
+    private boolean pendingOpenDevOptions = false;
+
+    private static final String CHANNEL_ID = "adb_pairing_channel";
+    private static final String KEY_PAIRING_CODE = "key_pairing_code";
+    private static final String ACTION_PAIRING_REPLY = "com.dev.androidcontrolpannel.PAIRING_REPLY";
+
+    public native String execNativeShell(String command);
+
+    static {
+        System.loadLibrary("androidcontrolpannel");
+    }
+
+    private final BroadcastReceiver pairingReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            Bundle remoteInput = RemoteInput.getResultsFromIntent(intent);
+            if (remoteInput == null) return;
+            CharSequence codeSeq = remoteInput.getCharSequence(KEY_PAIRING_CODE);
+            if (codeSeq == null) return;
+            String code = codeSeq.toString();
+
+            stopMdnsDiscovery();
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            nm.cancel(1001);
+
+            int port = detectedPairingPort > 0 ? detectedPairingPort : 37000;
+            if (getBridge() != null && getBridge().getWebView() != null) {
+                getBridge().getWebView().post(() ->
+                    getBridge().getWebView().evaluateJavascript("onNativePairedSuccess(" + port + ", '" + code + "')", null)
+                );
+            }
+        }
+    };
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        registerBridgeInterface();
+        super.onCreate(savedInstanceState);
+        createNotificationChannel();
+
+        IntentFilter filter = new IntentFilter(ACTION_PAIRING_REPLY);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(pairingReceiver, filter, RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(pairingReceiver, filter);
+        }
+    }
+
+    @Override
+    public void load() {
+        super.load();
+        registerBridgeInterface();
+    }
+
+    private void registerBridgeInterface() {
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().addJavascriptInterface(new AndroidNativeBridge(), "AndroidBridge");
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 101 && pendingOpenDevOptions) {
+            pendingOpenDevOptions = false;
+            launchDevOptionsAndDiscovery();
+        }
+    }
+
+    private void launchDevOptionsAndDiscovery() {
+        startMdnsDiscovery();
+        Intent intent = new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(intent);
+    }
+
+    public class AndroidNativeBridge {
+        @JavascriptInterface
+        public boolean isPackageInstalled(String packageName) {
+            try {
+                getPackageManager().getPackageInfo(packageName, 0);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public String runShell(String cmd) {
+            return execNativeShell(cmd);
+        }
+
+        @JavascriptInterface
+        public void startWirelessPairing() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    pendingOpenDevOptions = true;
+                    ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
+                } else {
+                    launchDevOptionsAndDiscovery();
+                }
+            });
+        }
+    }
+
+    private void startMdnsDiscovery() {
+        nsdManager = (NsdManager) getSystemService(Context.NSD_SERVICE);
+        discoveryListener = new NsdManager.DiscoveryListener() {
+            @Override public void onDiscoveryStarted(String regType) {}
+            @Override public void onServiceFound(NsdServiceInfo service) {
+                if (service.getServiceType().contains("_adb-tls-pairing")) {
+                    nsdManager.resolveService(service, new NsdManager.ResolveListener() {
+                        @Override public void onResolveFailed(NsdServiceInfo serviceInfo, int errorCode) {}
+                        @Override public void onServiceResolved(NsdServiceInfo serviceInfo) {
+                            detectedPairingPort = serviceInfo.getPort();
+                            showPairingNotification(detectedPairingPort);
+                        }
+                    });
+                }
+            }
+            @Override public void onServiceLost(NsdServiceInfo serviceInfo) {}
+            @Override public void onDiscoveryStopped(String serviceType) {}
+            @Override public void onStartDiscoveryFailed(String serviceType, int errorCode) {}
+            @Override public void onStopDiscoveryFailed(String serviceType, int errorCode) {}
+        };
+        try {
+            nsdManager.discoverServices("_adb-tls-pairing._tcp", NsdManager.PROTOCOL_DNS_SD, discoveryListener);
+        } catch (Exception ignored) {}
+        showPairingNotification(0);
+    }
+
+    private void stopMdnsDiscovery() {
+        try {
+            if (discoveryListener != null) nsdManager.stopServiceDiscovery(discoveryListener);
+        } catch (Exception ignored) {}
+    }
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Pareamento ADB", NotificationManager.IMPORTANCE_HIGH);
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            nm.createNotificationChannel(channel);
+        }
+    }
+
+    private void showPairingNotification(int port) {
+        RemoteInput remoteInput = new RemoteInput.Builder(KEY_PAIRING_CODE)
+            .setLabel("Digite o código de 6 dígitos")
+            .build();
+
+        Intent replyIntent = new Intent(ACTION_PAIRING_REPLY).setPackage(getPackageName());
+        int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE
+            : PendingIntent.FLAG_UPDATE_CURRENT;
+        PendingIntent replyPendingIntent = PendingIntent.getBroadcast(this, 0, replyIntent, flags);
+
+        NotificationCompat.Action action = new NotificationCompat.Action.Builder(
+            android.R.drawable.ic_dialog_info,
+            "Inserir código",
+            replyPendingIntent
+        ).addRemoteInput(remoteInput).build();
+
+        String title = port > 0 ? "Depuração encontrada (Porta " + port + ")" : "Aguardando Depuração sem fio...";
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setContentTitle(title)
+            .setContentText("Toque em 'Inserir código' e digite os 6 dígitos")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .addAction(action);
+
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        nm.notify(1001, builder.build());
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        stopMdnsDiscovery();
+        try { unregisterReceiver(pairingReceiver); } catch (Exception ignored) {}
+    }
+}
