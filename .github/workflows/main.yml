@@ -20,11 +20,14 @@ jobs:
       - name: Setup Capacitor & Inject Kotlin/C++
         run: |
           mkdir -p www
-           cp index.html style.css app.js icon.png www/
+                    IMG=$(ls *.png *.jpg *.jpeg 2>/dev/null | head -n 1)
+          if [ -n "$IMG" ]; then convert "$IMG" icon.png; fi
+          cp index.html style.css app.js www/
+          if [ -f icon.png ]; then cp icon.png www/; fi
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap init AndroidControlPannel com.dev.androidcontrolpannel --web-dir=www
           npx cap add android
-          for dir in android/app/src/main/res/mipmap-*; do cp icon.png "$dir/ic_launcher.png"; cp icon.png "$dir/ic_launcher_round.png"; cp icon.png "$dir/ic_launcher_foreground.png"; done
+          if [ -f icon.png ]; then for dir in android/app/src/main/res/mipmap-*; do cp icon.png "$dir/ic_launcher.png"; cp icon.png "$dir/ic_launcher_round.png"; cp icon.png "$dir/ic_launcher_foreground.png"; done; fi
           mkdir -p android/app/src/main/java/com/dev/androidcontrolpannel
           mkdir -p android/app/src/main/cpp
           cp native/MainActivity.kt android/app/src/main/java/com/dev/androidcontrolpannel/
