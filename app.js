@@ -228,9 +228,7 @@ function verificarAppsInstaladosReais() {
 function iniciarPareamentoReal() {
   if (window.AndroidBridge) {
     window.AndroidBridge.startWirelessPairing();
-  } else {
-    openModal('pairModal');
-  }
+  } 
 }
 
 function onNativePairedSuccess(port, code) {
