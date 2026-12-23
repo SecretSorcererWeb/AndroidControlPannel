@@ -193,10 +193,70 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
-    private void showPairingNotification(int port) {
+         private void showPairingNotification(int port, String customStatus) {
         RemoteInput remoteInput = new RemoteInput.Builder(KEY_PAIRING_CODE)
             .setLabel("Digite o código de 6 dígitos")
             .build();
+
+        Intent replyIntent = new Intent(ACTION_PAIRING_REPLY).setPackage(getPackageName());
+        int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE
+            : PendingIntent.FLAG_UPDATE_CURRENT;
+        PendingIntent replyPendingIntent = PendingIntent.getBroadcast(this, 0, replyIntent, flags);
+
+        NotificationCompat.Action action = new NotificationCompat.Action.Builder(
+            android.R.drawable.ic_dialog_info,
+            "Inserir código",
+            replyPendingIntent
+        ).addRemoteInput(remoteInput).build();
+
+        String title = customStatus != null ? customStatus
+            : (port > 0 ? "Depuração encontrada (Porta " + port + ")" : "Aguardando Depuração sem fio...");
+        String text = port > 0 ? "Porta " + port + " pronta. Digite os 6 dígitos." : "Abra 'Parear com código de pareamento' nas Opções.";
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .addAction(action);
+
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        nm.notify(1001, builder.build());
+    }
+
+    private void showResultNotification(String title, String text) {
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true);
+
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        nm.notify(1001, builder.build());
+    }
+
+    static class AdbManagerImpl extends AbsAdbConnectionManager {
+        private static AdbManagerImpl instance;
+        private KeyPair keyPair;
+
+        private AdbManagerImpl(Context context) throws Exception {
+            setApi(Build.VERSION.SDK_INT);
+            KeyPairGenerator kpg = KeyPairGenerator.getInstance("RSA");
+            kpg.initialize(2048);
+            keyPair = kpg.generateKeyPair();
+        }
+
+        public static synchronized AdbManagerImpl getInstance(Context context) throws Exception {
+            if (instance == null) instance = new AdbManagerImpl(context);
+            return instance;
+        }
+
+        @Override protected java.security.PrivateKey getPrivateKey() { return keyPair.getPrivate(); }
+        @Override protected Certificate getCertificate() { return null; }
+        @Override protected String getDeviceName() { return "AndroidControlPannel"; }
+    }
 
         Intent replyIntent = new Intent(ACTION_PAIRING_REPLY).setPackage(getPackageName());
         int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
