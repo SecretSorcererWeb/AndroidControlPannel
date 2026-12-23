@@ -163,7 +163,7 @@ public class MainActivity extends BridgeActivity {
                         @Override public void onResolveFailed(NsdServiceInfo serviceInfo, int errorCode) {}
                         @Override public void onServiceResolved(NsdServiceInfo serviceInfo) {
                             detectedPairingPort = serviceInfo.getPort();
-                            showPairingNotification(detectedPairingPort);
+                            showPairingNotification(detectedPairingPort, null);
                         }
                     });
                 }
@@ -176,7 +176,7 @@ public class MainActivity extends BridgeActivity {
         try {
             nsdManager.discoverServices("_adb-tls-pairing._tcp", NsdManager.PROTOCOL_DNS_SD, discoveryListener);
         } catch (Exception ignored) {}
-        showPairingNotification(0);
+        showPairingNotification(0, null);
     }
 
     private void stopMdnsDiscovery() {
