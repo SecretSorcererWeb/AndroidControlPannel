@@ -33,6 +33,8 @@ jobs:
           cp native/MainActivity.java android/app/src/main/java/com/dev/androidcontrolpannel/MainActivity.java
           cp native/native-lib.cpp native/CMakeLists.txt android/app/src/main/cpp/
           sed -i 's/android {/android {\n    externalNativeBuild { cmake { path "src\/main\/cpp\/CMakeLists.txt" } }/' android/app/build.gradle
+          sed -i 's/repositories {/repositories {\n        maven { url "https:\/\/jitpack.io" }/' android/build.gradle
+          sed -i 's/dependencies {/dependencies {\n    implementation "com.github.MuntashirAkon:libadb-android:3.1.1"/' android/app/build.gradle
           sed -i 's/<\/manifest>/<uses-permission android:name="android.permission.POST_NOTIFICATIONS"\/><uses-permission android:name="android.permission.INTERNET"\/><uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"\/><\/manifest>/' android/app/src/main/AndroidManifest.xml
           npx cap sync android
           cd android && chmod +x gradlew && ./gradlew assembleDebug
