@@ -34,7 +34,8 @@ jobs:
           cp native/native-lib.cpp native/CMakeLists.txt android/app/src/main/cpp/
           sed -i 's/android {/android {\n    externalNativeBuild { cmake { path "src\/main\/cpp\/CMakeLists.txt" } }/' android/app/build.gradle
           sed -i 's/repositories {/repositories {\n        maven { url "https:\/\/jitpack.io" }/' android/build.gradle
-          sed -i 's/dependencies {/dependencies {\n    implementation "com.github.MuntashirAkon:libadb-android:3.1.1"/' android/app/build.gradle
+          sed -i 's/dependencies {/dependencies {\n    implementation "com.github.MuntashirAkon:libadb-android:3.1.1"\n    implementation "org.bouncycastle:bcpkix-jdk15on:1.70"/' android/app/build.gradle
+          sed -i 's/<\/manifest>/<uses-permission android:name="android.permission.POST_NOTIFICATIONS"\/><uses-permission android:name="android.permission.INTERNET"\/><uses-permission android:name="android.permission.ACCESS_WIFI_STATE"\/><uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"\/><uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"\/><\/manifest>/' android/app/src/main/AndroidManifest.xml
           sed -i 's/<\/manifest>/<uses-permission android:name="android.permission.POST_NOTIFICATIONS"\/><uses-permission android:name="android.permission.INTERNET"\/><uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"\/><\/manifest>/' android/app/src/main/AndroidManifest.xml
           npx cap sync android
           cd android && chmod +x gradlew && ./gradlew assembleDebug
