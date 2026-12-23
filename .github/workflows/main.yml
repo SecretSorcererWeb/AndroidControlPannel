@@ -30,7 +30,7 @@ jobs:
           if [ -f icon.png ]; then for dir in android/app/src/main/res/mipmap-*dpi; do cp icon.png "$dir/ic_launcher.png"; cp icon.png "$dir/ic_launcher_round.png"; cp icon.png "$dir/ic_launcher_foreground.png"; done; fi
           mkdir -p android/app/src/main/java/com/dev/androidcontrolpannel
           mkdir -p android/app/src/main/cpp
-          cp native/MainActivity.kt android/app/src/main/java/com/dev/androidcontrolpannel/
+          cp native/MainActivity.java android/app/src/main/java/com/dev/androidcontrolpannel/MainActivity.java
           cp native/native-lib.cpp native/CMakeLists.txt android/app/src/main/cpp/
           sed -i 's/android {/android {\n    externalNativeBuild { cmake { path "src\/main\/cpp\/CMakeLists.txt" } }/' android/app/build.gradle
           sed -i 's/<\/manifest>/<uses-permission android:name="android.permission.POST_NOTIFICATIONS"\/><uses-permission android:name="android.permission.INTERNET"\/><uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"\/><\/manifest>/' android/app/src/main/AndroidManifest.xml
