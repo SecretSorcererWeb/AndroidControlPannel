@@ -258,30 +258,6 @@ public class MainActivity extends BridgeActivity {
         @Override protected String getDeviceName() { return "AndroidControlPannel"; }
     }
 
-        Intent replyIntent = new Intent(ACTION_PAIRING_REPLY).setPackage(getPackageName());
-        int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-            ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE
-            : PendingIntent.FLAG_UPDATE_CURRENT;
-        PendingIntent replyPendingIntent = PendingIntent.getBroadcast(this, 0, replyIntent, flags);
-
-        NotificationCompat.Action action = new NotificationCompat.Action.Builder(
-            android.R.drawable.ic_dialog_info,
-            "Inserir código",
-            replyPendingIntent
-        ).addRemoteInput(remoteInput).build();
-
-        String title = port > 0 ? "Depuração encontrada (Porta " + port + ")" : "Aguardando Depuração sem fio...";
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-            .setContentTitle(title)
-            .setContentText("Toque em 'Inserir código' e digite os 6 dígitos")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .addAction(action);
-
-        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        nm.notify(1001, builder.build());
-    }
-
     @Override
     public void onDestroy() {
         super.onDestroy();
