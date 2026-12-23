@@ -302,3 +302,29 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }, 2200);
 });
+const lockI18n = {
+  pt: { desc: "Pareie o dispositivo via Depuração sem fio para liberar o acesso ao sistema.", btn: "Parear via Opções do Desenvolvedor" },
+  en: { desc: "Pair the device via Wireless Debugging to unlock system access.", btn: "Pair via Developer Options" },
+  es: { desc: "Vincule el dispositivo mediante Depuración inalámbrica para desbloquear el acceso.", btn: "Vincular en Opciones de desarrollador" },
+  de: { desc: "Koppeln Sie das Gerät über WLAN-Debugging, um den Systemzugriff freizuschalten.", btn: "Über Entwickleroptionen koppeln" },
+  fr: { desc: "Appairez l'appareil via le débogage sans fil pour déverrouiller l'accès.", btn: "Appairer via Options pour les développeurs" },
+  pl: { desc: "Sparuj urządzenie przez debugowanie Wi-Fi, aby odblokować dostęp.", btn: "Paruj w Opcjach programistycznych" },
+  zh: { desc: "通过无线调试配对设备以解锁系统访问权限。", btn: "通过开发者选项配对" },
+  ar: { desc: "قم بإقران الجهاز عبر تصحيح الأخطاء اللاسلكي لفتح الوصول إلى النظام.", btn: "الإقران عبر خيارات المطور" }
+};
+
+function aplicarIdiomaDoSistema() {
+  let sysLang = (navigator.language || 'pt').slice(0, 2).toLowerCase();
+  if (window.AndroidBridge && typeof window.AndroidBridge.getSystemLanguage === 'function') {
+    sysLang = window.AndroidBridge.getSystemLanguage().slice(0, 2).toLowerCase();
+  }
+  const chosen = lockI18n[sysLang] ? sysLang : 'en';
+  const descEl = document.getElementById('lockDesc');
+  const btnEl = document.getElementById('lockBtn');
+  if (descEl) descEl.textContent = lockI18n[chosen].desc;
+  if (btnEl) btnEl.textContent = lockI18n[chosen].btn;
+  if (typeof setLang === 'function' && i18n[chosen]) setLang(chosen);
+}
+
+aplicarIdiomaDoSistema();
+setTimeout(aplicarIdiomaDoSistema, 400);
