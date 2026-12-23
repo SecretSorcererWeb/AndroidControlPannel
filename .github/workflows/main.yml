@@ -20,8 +20,8 @@ jobs:
       - name: Setup Capacitor & Inject Kotlin/C++
         run: |
           mkdir -p www
-                    IMG=$(ls *.png *.jpg *.jpeg 2>/dev/null | head -n 1)
-          if [ -n "$IMG" ]; then convert "$IMG" icon.png; fi
+          IMG=$(ls *.png *.jpg *.jpeg 2>/dev/null | head -n 1)
+          if [ -n "$IMG" ]; then cp "$IMG" icon.png; fi
           cp index.html style.css app.js www/
           if [ -f icon.png ]; then cp icon.png www/; fi
           npm install @capacitor/core @capacitor/cli @capacitor/android
@@ -36,7 +36,8 @@ jobs:
           sed -i 's/<\/manifest>/<uses-permission android:name="android.permission.POST_NOTIFICATIONS"\/><uses-permission android:name="android.permission.INTERNET"\/><uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"\/><\/manifest>/' android/app/src/main/AndroidManifest.xml
           npx cap sync android
           cd android && chmod +x gradlew && ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../AndroidControlPannel.apk
       - uses: actions/upload-artifact@v4
         with:
           name: AndroidControlPannel-Native-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: AndroidControlPannel.apk
