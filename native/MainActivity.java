@@ -37,27 +37,43 @@ public class MainActivity extends BridgeActivity {
         System.loadLibrary("androidcontrolpannel");
     }
 
-    private final BroadcastReceiver pairingReceiver = new BroadcastReceiver() {
+        private final BroadcastReceiver pairingReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             Bundle remoteInput = RemoteInput.getResultsFromIntent(intent);
             if (remoteInput == null) return;
             CharSequence codeSeq = remoteInput.getCharSequence(KEY_PAIRING_CODE);
             if (codeSeq == null) return;
-            String code = codeSeq.toString();
+            String code = codeSeq.toString().trim();
 
-            stopMdnsDiscovery();
-            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            nm.cancel(1001);
-
-            int port = detectedPairingPort > 0 ? detectedPairingPort : 37000;
-            if (getBridge() != null && getBridge().getWebView() != null) {
-                getBridge().getWebView().post(() ->
-                    getBridge().getWebView().evaluateJavascript("onNativePairedSuccess(" + port + ", '" + code + "')", null)
-                );
+            if (detectedPairingPort <= 0 || code.length() != 6 || !code.matches("\\d{6}")) {
+                showPairingNotification(detectedPairingPort, "Código de depuração Wi-Fi inválido ou inexistente");
+                return;
             }
+
+            int port = detectedPairingPort;
+            Executors.newSingleThreadExecutor().execute(() -> {
+                try {
+                    AdbManagerImpl manager = AdbManagerImpl.getInstance(getApplicationContext());
+                    boolean ok = manager.pair("127.0.0.1", port, code);
+                    if (ok) {
+                        stopMdnsDiscovery();
+                        showResultNotification("Dispositivo pareado com sucesso", "Depuração Wi-Fi ativa na porta " + port);
+                        if (getBridge() != null && getBridge().getWebView() != null) {
+                            getBridge().getWebView().post(() ->
+                                getBridge().getWebView().evaluateJavascript("onNativePairedSuccess(" + port + ", '" + code + "')", null)
+                            );
+                        }
+                    } else {
+                        showPairingNotification(port, "Código de depuração Wi-Fi inválido ou inexistente");
+                    }
+                } catch (Exception e) {
+                    showPairingNotification(port, "Código de depuração Wi-Fi inválido ou inexistente");
+                }
+            });
         }
     };
+
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
