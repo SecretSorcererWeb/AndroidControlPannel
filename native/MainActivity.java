@@ -244,6 +244,10 @@ public class MainActivity extends BridgeActivity {
 
     public class AndroidNativeBridge {
         @JavascriptInterface
+        public String getSystemLanguage() {
+            return android.content.res.Resources.getSystem().getConfiguration().getLocales().get(0).getLanguage();
+        }
+        @JavascriptInterface
         public boolean isPackageInstalled(String packageName) {
             try {
                 getPackageManager().getPackageInfo(packageName, 0);
