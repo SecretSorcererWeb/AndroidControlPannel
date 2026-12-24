@@ -178,10 +178,11 @@ public class MainActivity extends BridgeActivity {
             }
 
             int port = detectedPairingPort;
+            String host = detectedPairingHost;
             Executors.newSingleThreadExecutor().execute(() -> {
                 try {
                     AdbManagerImpl manager = AdbManagerImpl.getInstance(getApplicationContext());
-                    boolean ok = manager.pair("127.0.0.1", port, code);
+                    boolean ok = manager.pair(host, port, code);
                     if (ok) {
                         stopMdnsDiscovery();
                         showResultNotification(tr("paired_ok"), tr("paired_sub"));
@@ -193,8 +194,9 @@ public class MainActivity extends BridgeActivity {
                     } else {
                         showPairingNotification(port, tr("invalid"));
                     }
-                } catch (Exception e) {
-                    showPairingNotification(port, tr("invalid"));
+             } catch (Exception e) {
+                 String err = e.getClass().getSimpleName() + ": " + (e.getMessage() != null ? e.getMessage() : "sem detalhes");
+                 showPairingNotification(port, tr("invalid") + " [" + host + ":" + port + " -> " + err + "]");
                 }
             });
         }
