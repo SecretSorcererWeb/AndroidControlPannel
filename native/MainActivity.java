@@ -297,6 +297,10 @@ public class MainActivity extends BridgeActivity {
                         @Override public void onResolveFailed(NsdServiceInfo serviceInfo, int errorCode) {}
                         @Override public void onServiceResolved(NsdServiceInfo serviceInfo) {
                             detectedPairingPort = serviceInfo.getPort();
+                            if (serviceInfo.getHost() != null && serviceInfo.getHost().getHostAddress() != null) {
+                                String ip = serviceInfo.getHost().getHostAddress();
+                                detectedPairingHost = ip.contains(":") ? "127.0.0.1" : ip;
+                            }
                             showPairingNotification(detectedPairingPort, null);
                         }
                     });
