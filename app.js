@@ -214,6 +214,15 @@ function onNativePairedSuccess(port) {
 function desbloquearPainel() {
   const lock = document.getElementById('lockScreen');
   if (lock) lock.style.display = 'none';
+
+  const header = document.querySelector('.header');
+  const main = document.querySelector('.wrap');
+  const nav = document.querySelector('.nav-pill');
+
+  if (header) header.style.display = 'flex';
+  if (main) main.style.display = 'block';
+  if (nav) nav.style.display = 'flex';
+
   drawAllCharts();
 }
 
